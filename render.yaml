@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: bharathinternships
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: DB_URL
+        fromDatabase:
+          name: bharathinternships-db
+          property: connectionString
+      - key: DB_USERNAME
+        fromDatabase:
+          name: bharathinternships-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: bharathinternships-db
+          property: password
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+
+databases:
+  - name: bharathinternships-db
+    databaseName: bharath_internships_db
+    user: bharathinternships
+    plan: free
+    postgresMajorVersion: "18"

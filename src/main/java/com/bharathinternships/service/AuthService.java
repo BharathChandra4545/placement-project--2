@@ -3,6 +3,7 @@ package com.bharathinternships.service;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -58,8 +59,22 @@ public class AuthService {
         try {
             return toResponse(userRepository.saveAndFlush(user));
         } catch (DataIntegrityViolationException exception) {
-            throw new DuplicateEmailException();
+            if (isEmailUniqueConstraintViolation(exception)) {
+                throw new DuplicateEmailException();
+            }
+            throw exception;
         }
+    }
+
+    private static boolean isEmailUniqueConstraintViolation(DataIntegrityViolationException exception) {
+        Throwable cause = exception;
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException violation) {
+                return "uk_users_email".equals(violation.getConstraintName());
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     public Authentication login(LoginRequest request) {

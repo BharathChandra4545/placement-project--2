@@ -278,10 +278,13 @@ async function setupDashboard() {
         showNotice(message, error.message, true);
         return;
     }
-    document.getElementById("statAvailable").textContent = allInternships.filter((job) => job.status === "OPEN").length;
-    document.getElementById("statMine").textContent = submissions.length;
-    document.getElementById("statActive").textContent = submissions.filter((job) => job.status === "OPEN").length;
-    document.getElementById("statClosed").textContent = submissions.filter((job) => job.status !== "OPEN").length;
+    const updateDashboardStats = () => {
+        document.getElementById("statAvailable").textContent = allInternships.filter((job) => job.status === "OPEN").length;
+        document.getElementById("statMine").textContent = submissions.length;
+        document.getElementById("statActive").textContent = submissions.filter((job) => job.status === "OPEN").length;
+        document.getElementById("statClosed").textContent = submissions.filter((job) => job.status !== "OPEN").length;
+    };
+    updateDashboardStats();
     const list = document.getElementById("myInternships");
     const renderSubmissions = () => {
         list.innerHTML = submissions.length ? submissions.map((job) => `<article class="submission-item">
@@ -332,9 +335,8 @@ async function setupDashboard() {
             try {
                 await apiRequest(`/api/internships/${encodeURIComponent(selected.id)}`, { method: "DELETE" });
                 submissions = submissions.filter((job) => job.id !== selected.id);
-                document.getElementById("statMine").textContent = submissions.length;
-                document.getElementById("statActive").textContent = submissions.filter((job) => job.status === "OPEN").length;
-                document.getElementById("statClosed").textContent = submissions.filter((job) => job.status !== "OPEN").length;
+                allInternships = allInternships.filter((job) => job.id !== selected.id);
+                updateDashboardStats();
                 renderSubmissions();
                 showNotice(message, "Internship deleted.");
             } catch (error) {
@@ -354,11 +356,14 @@ async function setupDashboard() {
             const saved = await apiRequest(editingId ? `/api/internships/${encodeURIComponent(editingId)}` : "/api/internships", {
                 method: editingId ? "PUT" : "POST", body: payload
             });
-            if (editingId) submissions = submissions.map((job) => job.id === saved.id ? saved : job);
-            else submissions.unshift(saved);
-            document.getElementById("statMine").textContent = submissions.length;
-            document.getElementById("statActive").textContent = submissions.filter((job) => job.status === "OPEN").length;
-            document.getElementById("statClosed").textContent = submissions.filter((job) => job.status !== "OPEN").length;
+            if (editingId) {
+                submissions = submissions.map((job) => job.id === saved.id ? saved : job);
+                allInternships = allInternships.map((job) => job.id === saved.id ? saved : job);
+            } else {
+                submissions.unshift(saved);
+                allInternships.unshift(saved);
+            }
+            updateDashboardStats();
             renderSubmissions();
             closeForm();
             showNotice(message, wasEditing ? "Your internship was updated." : "Your internship was published.");

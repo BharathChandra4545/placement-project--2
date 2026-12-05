@@ -23,7 +23,7 @@ Set these Windows **user** environment variables so both Maven and the VS Code J
 
 To set `DB_PASSWORD` without putting it in the project: open **Edit environment variables for your account** from Windows Start, add it under **User variables**, then close and reopen VS Code. Do not add the password to `launch.json`, source files, or Git.
 
-`DB_PASSWORD` is required. `DB_URL` and `DB_USERNAME` default to the local PostgreSQL settings shown above. If `DB_URL` is set to a non-PostgreSQL JDBC URL, startup stops with a clear configuration error. If PostgreSQL cannot be reached, startup fails with a connection error rather than silently using an in-memory database.
+`DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` are all required. `DB_URL` may be a PostgreSQL JDBC URL or a PostgreSQL connection URL such as the one provided by Render. If it is invalid, startup stops with a clear configuration error; credentials embedded in a connection URL are not retained in the JDBC URL. If PostgreSQL cannot be reached, startup fails rather than silently using an in-memory database.
 
 ## Run from Visual Studio Code
 
@@ -80,3 +80,16 @@ To package the application instead:
 ```
 
 The database password is read from `DB_PASSWORD`; credentials are not stored in source code. Hibernate is configured to update the PostgreSQL schema from the application entities.
+
+## Deploy to Render
+
+The repository includes a Render Blueprint (`render.yaml`) and a multi-stage Java 25 Dockerfile. To deploy:
+
+1. Push the repository to GitHub.
+2. In Render, choose **New → Blueprint**, connect this repository, and review the web service and PostgreSQL resources defined in `render.yaml`.
+3. Apply the Blueprint. Render supplies `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from the PostgreSQL resource; do not add database credentials to the repository.
+4. Wait for the Docker build and health check at `/` to pass. The generated `https://<service-name>.onrender.com` address is the public application URL.
+
+The Render service activates the `render` Spring profile: cookies are Secure by default and Hibernate validates rather than automatically updates the schema. Flyway initializes a new PostgreSQL database from `src/main/resources/db/migration`; for an existing non-empty database it baselines at version 0 and the initial migration uses `CREATE TABLE IF NOT EXISTS`, without dropping tables or deleting records. Review and test future schema changes as additional versioned migrations.
+
+The Blueprint currently uses Render's free plans for demonstration. Free web services can sleep when idle, and free PostgreSQL databases expire after 30 days; use a paid database or a durable external PostgreSQL service for production data, and configure backups before relying on hosted records.
