@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "BharathInternships Portal",
+            "request": "launch",
+            "mainClass": "com.bharathinternships.BharathInternshipsApplication",
+            "projectName": "bharathinternships-portal"
+        }
+    ]
+}

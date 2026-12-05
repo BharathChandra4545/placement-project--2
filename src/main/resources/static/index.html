@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Discover internships shared by the BharathInternships community and apply directly with employers.">
+    <title>BharathInternships | Find your next opportunity</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
+</head>
+<body data-page="home">
+<header class="site-header">
+    <nav class="nav-wrap" aria-label="Main navigation">
+        <a class="brand" href="/">Bharath<span>Internships</span></a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+        <div class="nav-links">
+            <a class="active" href="/">Home</a>
+            <a href="/internships.html">Browse Internships</a>
+            <a href="#companies">Companies</a>
+            <a href="#about">About Us</a>
+        </div>
+        <div class="nav-actions">
+            <a class="button button-quiet" href="/login.html">Login</a>
+            <a class="button button-primary" href="/register.html">Register</a>
+        </div>
+    </nav>
+</header>
+
+<main>
+    <section class="hero">
+        <div class="hero-inner">
+            <div class="hero-copy">
+                <p class="eyebrow">A better start to your career</p>
+                <h1>Find Your Dream <span>Internship.</span></h1>
+                <p class="hero-lede">Discover opportunities shared by a community that wants to see you grow. Find your fit and apply directly with the company.</p>
+                <form class="hero-search" id="homeSearch">
+                    <label><span>Internship role</span><input id="homeRole" type="search" placeholder="e.g. Software Engineer"></label>
+                    <label><span>Location</span><input id="homeLocation" type="search" placeholder="City or remote"></label>
+                    <button class="button button-primary" type="submit">Search internships <span aria-hidden="true">→</span></button>
+                </form>
+                <a class="text-link hero-browse" href="/internships.html">Browse all internships <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="hero-art" aria-label="Career growth illustration">
+                <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+                <div class="hero-card hero-card-main"><span class="hero-card-icon">✦</span><div><strong>Your next chapter</strong><small>Starts with one opportunity</small></div></div>
+                <div class="hero-card hero-card-small"><span class="mini-check">✓</span><div><strong>Find your fit</strong><small>Opportunities for you</small></div></div>
+                <div class="hero-spark">✳</div>
+            </div>
+        </div>
+        <div class="hero-bottom"><span>Built for students, powered by community</span><span class="hero-dot"></span><span>Apply directly with employers</span></div>
+    </section>
+
+    <section class="section section-featured" id="companies">
+        <div class="section-heading"><div><p class="eyebrow">Handpicked for you</p><h2>Featured internships</h2></div><a class="text-link" href="/internships.html">Explore all opportunities <span>→</span></a></div>
+        <div class="job-grid" id="featuredJobs"><p class="muted">Loading current opportunities…</p></div>
+    </section>
+
+    <section class="section section-soft">
+        <div class="section-heading"><div><p class="eyebrow">Fresh opportunities</p><h2>Latest internships</h2></div><a class="text-link" href="/internships.html">View all <span>→</span></a></div>
+        <div class="job-grid" id="latestJobs"><p class="muted">Loading current opportunities…</p></div>
+    </section>
+
+    <section class="section" id="categories">
+        <div class="section-heading centered"><div><p class="eyebrow">Explore your interests</p><h2>Popular categories</h2><p class="section-intro">Start with a field you love. Your next learning opportunity is out there.</p></div></div>
+        <div class="category-grid">
+            <a class="category-card" href="/internships.html?role=Software"><span class="category-icon">⌘</span><strong>Software &amp; IT</strong><span>Explore roles <b>→</b></span></a>
+            <a class="category-card" href="/internships.html?role=Design"><span class="category-icon coral">✎</span><strong>Design &amp; Creative</strong><span>Explore roles <b>→</b></span></a>
+            <a class="category-card" href="/internships.html?role=Marketing"><span class="category-icon gold">↗</span><strong>Marketing &amp; Business</strong><span>Explore roles <b>→</b></span></a>
+            <a class="category-card" href="/internships.html?role=Data"><span class="category-icon green">▥</span><strong>Data &amp; Analytics</strong><span>Explore roles <b>→</b></span></a>
+        </div>
+    </section>
+
+    <section class="remote-section">
+        <div class="remote-content"><p class="eyebrow">Work from anywhere</p><h2>Make room for opportunity.</h2><p>Explore remote internships that fit your ambitions, wherever you are.</p><a class="button button-light" href="/internships.html?type=REMOTE">Explore remote internships <span>→</span></a></div>
+        <div class="remote-mark" aria-hidden="true">BI<span>↗</span></div>
+    </section>
+
+    <section class="section" id="about">
+        <div class="section-heading centered"><div><p class="eyebrow">Why BharathInternships</p><h2>Opportunity is better when shared.</h2><p class="section-intro">A simple, community-first way to discover real internships and take the next step in your career.</p></div></div>
+        <div class="benefit-grid">
+            <article class="benefit"><span class="benefit-icon">◎</span><h3>Real opportunities</h3><p>Browse internships shared by community members, with application links to the original source.</p></article>
+            <article class="benefit"><span class="benefit-icon">↗</span><h3>Apply with confidence</h3><p>Review the role, requirements, location and deadline before heading to the employer.</p></article>
+            <article class="benefit"><span class="benefit-icon">♡</span><h3>Give back to the community</h3><p>Share genuine openings and help another student discover their next opportunity.</p></article>
+        </div>
+    </section>
+
+    <section class="section section-soft">
+        <div class="section-heading centered"><div><p class="eyebrow">Your next step</p><h2>How it works</h2></div></div>
+        <div class="steps-grid"><article><span>01</span><h3>Discover</h3><p>Search opportunities by role, location and work arrangement.</p></article><article><span>02</span><h3>Explore</h3><p>Check the details, skills and deadline that matter to you.</p></article><article><span>03</span><h3>Apply</h3><p>Continue to the original employer application page and take your next step.</p></article></div>
+    </section>
+
+    <section class="cta-section"><div><p class="eyebrow">Start building your future</p><h2>Your next opportunity is waiting.</h2><p>Discover internships or share one with the community.</p></div><div class="cta-actions"><a class="button button-light" href="/internships.html">Browse internships</a><a class="button button-outline-light" href="/register.html">Join the community</a></div></section>
+</main>
+
+<footer class="site-footer"><div class="footer-main"><a class="brand brand-footer" href="/">Bharath<span>Internships</span></a><p>Discover opportunities. Share your next step.</p><div class="footer-links"><a href="/">Home</a><a href="/internships.html">Browse internships</a><a href="/register.html">Join the community</a></div></div><div class="footer-bottom"><span>© <span id="currentYear"></span> BharathInternships</span><span>Apply directly through the original company link.</span></div></footer>
+</body>
+</html>

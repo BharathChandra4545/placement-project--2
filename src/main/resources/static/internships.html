@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Browse and filter internship opportunities shared by BharathInternships.">
+    <title>Browse internships | BharathInternships</title>
+    <link rel="stylesheet" href="/css/app.css"><script src="/js/app.js" defer></script>
+</head>
+<body data-page="internships">
+<header class="site-header"><nav class="nav-wrap" aria-label="Main navigation">
+    <a class="brand" href="/">Bharath<span>Internships</span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-label="Toggle navigation">☰</button>
+    <div class="nav-links"><a href="/">Home</a><a class="active" href="/internships.html">Browse Internships</a><a href="/#companies">Companies</a><a href="/#about">About Us</a></div>
+    <div class="nav-actions"><a class="button button-quiet" href="/login.html">Login</a><a class="button button-primary" href="/register.html">Register</a></div>
+</nav></header>
+<main class="listing-main">
+    <section class="listing-intro"><p class="eyebrow">Find your next step</p><h1>Explore internships</h1><p>Search community-shared opportunities and apply directly with the employer.</p>
+        <form class="filter-panel" id="internshipFilters">
+            <label class="filter-search"><span>Role or company</span><input id="filterQuery" type="search" placeholder="e.g. Product Design"></label>
+            <label><span>Location</span><input id="filterLocation" type="search" placeholder="Any location"></label>
+            <label><span>Arrangement</span><select id="filterType"><option value="">All arrangements</option><option value="REMOTE">Remote</option><option value="HYBRID">Hybrid</option><option value="ON_SITE">On-site</option></select></label>
+            <label><span>Status</span><select id="filterStatus"><option value="">All statuses</option><option value="OPEN">Open</option><option value="CLOSED">Closed</option><option value="EXPIRED">Expired</option></select></label>
+            <label><span>Minimum stipend</span><input id="filterStipend" type="number" min="0" placeholder="Any"></label>
+            <button class="button button-primary" type="submit">Search</button>
+        </form>
+    </section>
+    <section class="listing-results"><div class="results-heading"><div><h2>Internship opportunities</h2><p id="resultCount" class="muted">Loading opportunities…</p></div><label class="sort-control">Sort by <select id="sortOrder"><option value="latest">Latest first</option><option value="deadline">Closing soon</option></select></label></div>
+        <div class="job-grid listing-grid" id="internshipList"><p class="muted">Loading current opportunities…</p></div>
+    </section>
+</main>
+<footer class="site-footer"><div class="footer-bottom"><a class="brand brand-footer" href="/">Bharath<span>Internships</span></a><span>© <span id="currentYear"></span> BharathInternships</span><a href="/">Back to home ↑</a></div></footer>
+</body>
+</html>

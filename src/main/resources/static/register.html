@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Create a BharathInternships Portal account and share internship opportunities.">
+    <title>Create account | BharathInternships Portal</title>
+    <link rel="stylesheet" href="/css/auth.css">
+    <script src="/js/auth.js" defer></script>
+</head>
+<body>
+<main class="auth-shell">
+    <section class="brand-panel" aria-label="BharathInternships Portal">
+        <a class="brand" href="/login.html">BharathInternships <span>Portal</span></a>
+        <div class="brand-message">
+            <p class="eyebrow">Opportunity grows when shared</p>
+            <h1>One community.<br>More possibilities.</h1>
+            <p>Create an account to discover internships and share opportunities with other students.</p>
+        </div>
+        <p class="brand-footer">No admin approval. Every member can contribute.</p>
+    </section>
+
+    <section class="form-panel">
+        <div class="form-card">
+            <p class="eyebrow">Join the community</p>
+            <h2>Create your account</h2>
+            <p class="subheading">Your account is ready to use as soon as you register.</p>
+
+            <div class="notice" id="formMessage" role="status" aria-live="polite" hidden></div>
+
+            <form id="registerForm" novalidate>
+                <label for="fullName">Full name</label>
+                <input id="fullName" name="fullName" type="text" autocomplete="name" required maxlength="100"
+                       placeholder="Your full name">
+
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" autocomplete="email" required maxlength="254"
+                       placeholder="you@example.com">
+
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="new-password"
+                       required minlength="8" maxlength="72" placeholder="At least 8 characters">
+
+                <label for="confirmPassword">Confirm password</label>
+                <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password"
+                       required minlength="8" maxlength="72" placeholder="Re-enter your password">
+
+                <button class="primary-button" type="submit">Create account</button>
+            </form>
+
+            <p class="switch-link">Already registered? <a href="/login.html">Sign in</a></p>
+            <p class="fine-print">By creating an account, you agree to use the portal respectfully and share genuine opportunities.</p>
+        </div>
+    </section>
+</main>
+</body>
+</html>
