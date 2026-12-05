@@ -1,7 +1,9 @@
 package com.bharathinternships;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 import org.springframework.boot.SpringApplication;
@@ -11,13 +13,29 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class BharathInternshipsApplication {
 
     public static void main(String[] args) {
-        String databaseUrl = requiredEnvironmentVariable("DB_URL");
-        requiredEnvironmentVariable("DB_USERNAME");
-        requiredEnvironmentVariable("DB_PASSWORD");
-        if (isVercelProfileActive(args)) {
+        boolean vercelProfileActive = isVercelProfileActive(args);
+        String databaseUrl = vercelProfileActive
+                ? requiredEnvironmentVariable("DB_POSTGRES_URL", "DB_URL")
+                : requiredEnvironmentVariable("DB_URL");
+        String databaseUsername = vercelProfileActive
+                ? requiredEnvironmentVariable("DB_POSTGRES_USER", "DB_USERNAME")
+                : requiredEnvironmentVariable("DB_USERNAME");
+        String databasePassword = vercelProfileActive
+                ? requiredEnvironmentVariable("DB_POSTGRES_PASSWORD", "DB_PASSWORD")
+                : requiredEnvironmentVariable("DB_PASSWORD");
+        if (vercelProfileActive) {
             validateVercelDatabaseUrl(databaseUrl);
+            String nonPoolingUrl = optionalEnvironmentVariable("DB_POSTGRES_URL_NON_POOLING");
+            if (nonPoolingUrl != null) {
+                validateVercelDatabaseUrl(nonPoolingUrl);
+                System.setProperty("spring.flyway.url", toVercelJdbcUrl(nonPoolingUrl));
+                System.setProperty("spring.flyway.user", databaseUsername);
+                System.setProperty("spring.flyway.password", databasePassword);
+            }
         }
-        System.setProperty("spring.datasource.url", toJdbcUrl(databaseUrl));
+        System.setProperty(
+                "spring.datasource.url",
+                vercelProfileActive ? toVercelJdbcUrl(databaseUrl) : toJdbcUrl(databaseUrl));
         SpringApplication.run(BharathInternshipsApplication.class, args);
     }
 
@@ -66,11 +84,30 @@ public class BharathInternshipsApplication {
     }
 
     private static String requiredEnvironmentVariable(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
+        String value = optionalEnvironmentVariable(name);
+        if (value == null) {
             throw new IllegalStateException("Set the required database environment variable: " + name);
         }
-        return value.trim();
+        return value;
+    }
+
+    private static String requiredEnvironmentVariable(String preferredName, String fallbackName) {
+        String value = optionalEnvironmentVariable(preferredName);
+        if (value != null) {
+            return value;
+        }
+        value = optionalEnvironmentVariable(fallbackName);
+        if (value == null) {
+            throw new IllegalStateException(
+                    "Set one of the required database environment variables: "
+                            + preferredName + " or " + fallbackName);
+        }
+        return value;
+    }
+
+    private static String optionalEnvironmentVariable(String name) {
+        String value = System.getenv(name);
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     static String toJdbcUrl(String databaseUrl) {
@@ -99,5 +136,26 @@ public class BharathInternshipsApplication {
         } catch (IllegalArgumentException exception) {
             throw new IllegalStateException("DB_URL must be a PostgreSQL JDBC or PostgreSQL connection URL.");
         }
+    }
+
+    static String toVercelJdbcUrl(String databaseUrl) {
+        String jdbcUrl = toJdbcUrl(databaseUrl);
+        int queryStart = jdbcUrl.indexOf('?');
+        String baseUrl = queryStart < 0 ? jdbcUrl : jdbcUrl.substring(0, queryStart);
+        List<String> queryParameters = new ArrayList<>();
+
+        if (queryStart >= 0 && queryStart + 1 < jdbcUrl.length()) {
+            String[] existingParameters = jdbcUrl.substring(queryStart + 1).split("&");
+            for (String parameter : existingParameters) {
+                int valueSeparator = parameter.indexOf('=');
+                String name = valueSeparator < 0 ? parameter : parameter.substring(0, valueSeparator);
+                if (!name.equalsIgnoreCase("sslmode")) {
+                    queryParameters.add(parameter);
+                }
+            }
+        }
+
+        queryParameters.add("sslmode=require");
+        return baseUrl + "?" + String.join("&", queryParameters);
     }
 }

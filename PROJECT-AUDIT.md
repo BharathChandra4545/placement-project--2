@@ -64,7 +64,7 @@ Render’s free web services can sleep after inactivity, and its free PostgreSQL
 | Check | Result | Evidence |
 |---|---|---|
 | `node --check src\main\resources\static\js\app.js` | PASS (exit 0) | Frontend JavaScript parses successfully. |
-| `.\mvnw.cmd clean test` | PASS (exit 0) | 17 tests, 0 failures/errors/skips; PostgreSQL 18.7; Vercel session persistence and Render profile schema validation passed. |
+| `.\mvnw.cmd clean test` | PASS (exit 0) | 18 tests, 0 failures/errors/skips; PostgreSQL 18.7; Vercel session persistence, Neon variable aliases, and Render profile schema validation passed. |
 | Flyway migration | PASS with compatibility warning | Existing schema was baselined at version 0; V1 applied, with existing `users` and `internships` tables preserved; migration history now reports version 1. Flyway reports PG18 is newer than its tested support ceiling (PG17). |
 | Docker daemon | UNAVAILABLE | `docker info` returned client details but exited with code `-1`, with no reachable daemon. Image build could not be verified. |
 | Browser tooling | AVAILABLE | Node.js 22.18.0; Playwright 1.65.2; `npx --yes playwright install chromium` exited 0. |

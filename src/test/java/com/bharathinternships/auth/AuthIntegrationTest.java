@@ -30,6 +30,8 @@ import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -46,6 +48,13 @@ import com.bharathinternships.repository.UserRepository;
 @Transactional
 @ActiveProfiles("vercel")
 class AuthIntegrationTest {
+
+    @DynamicPropertySource
+    static void provideNeonDatasourceVariables(DynamicPropertyRegistry registry) {
+        registry.add("DB_POSTGRES_URL", () -> System.getenv("DB_URL"));
+        registry.add("DB_POSTGRES_USER", () -> System.getenv("DB_USERNAME"));
+        registry.add("DB_POSTGRES_PASSWORD", () -> System.getenv("DB_PASSWORD"));
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -166,6 +175,13 @@ class AuthIntegrationTest {
                 "SELECT COUNT(*) FROM SPRING_SESSION WHERE SESSION_ID = ?",
                 Integer.class,
                 sessionId)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM information_schema.tables
+                WHERE table_schema = current_schema()
+                  AND table_name IN ('spring_session', 'spring_session_attributes')
+                """,
+                Integer.class)).isEqualTo(2);
 
         JdbcIndexedSessionRepository anotherInstanceRepository = new JdbcIndexedSessionRepository(
                 jdbcTemplate,

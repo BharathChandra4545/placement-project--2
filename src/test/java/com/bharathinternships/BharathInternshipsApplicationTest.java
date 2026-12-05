@@ -24,6 +24,31 @@ class BharathInternshipsApplicationTest {
     }
 
     @Test
+    void convertsNeonPostgresSchemeWithoutRetainingEmbeddedCredentials() {
+        String databaseUrl = "postgres://neon-user:neon-secret@ep-example-pooler.us-east-2.aws.neon.tech/app?sslmode=require";
+
+        assertThat(BharathInternshipsApplication.toJdbcUrl(databaseUrl))
+                .isEqualTo("jdbc:postgresql://ep-example-pooler.us-east-2.aws.neon.tech/app?sslmode=require")
+                .doesNotContain("neon-secret");
+    }
+
+    @Test
+    void enforcesSslForVercelUrlsAndPreservesOtherQueryParameters() {
+        String databaseUrl = "postgres://neon-user:secret@db.example.com:5432/app?sslmode=disable&channel_binding=require";
+
+        assertThat(BharathInternshipsApplication.toVercelJdbcUrl(databaseUrl))
+                .isEqualTo("jdbc:postgresql://db.example.com:5432/app?channel_binding=require&sslmode=require")
+                .doesNotContain("secret");
+    }
+
+    @Test
+    void addsSslModeToVercelJdbcUrlsWhenItIsMissing() {
+        assertThat(BharathInternshipsApplication.toVercelJdbcUrl(
+                "jdbc:postgresql://db.example.com:5432/app"))
+                .isEqualTo("jdbc:postgresql://db.example.com:5432/app?sslmode=require");
+    }
+
+    @Test
     void rejectsNonPostgresqlUrlsWithoutEchoingTheInput() {
         String databaseUrl = "mysql://user:secret-value@db.example.com/internships";
 

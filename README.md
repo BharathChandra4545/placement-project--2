@@ -104,10 +104,12 @@ Configure these for the **Production** environment before deploying:
 
 | Variable | Required value |
 |---|---|
-| `DB_URL` | Remote PostgreSQL JDBC URL (`jdbc:postgresql://...`) or provider connection URL (`postgresql://...`). Use the provider's pooled/serverless connection endpoint where available. The Vercel profile rejects localhost/loopback hosts. |
-| `DB_USERNAME` | PostgreSQL username for the selected database. |
-| `DB_PASSWORD` | PostgreSQL password, entered as a secret. Do not commit it or bake it into the image. |
+| `DB_POSTGRES_URL` | Neon connection URL (`postgres://...` or `postgresql://...`), preferably the pooled URL for the application datasource. The Vercel profile converts it to JDBC format, requires `sslmode=require`, and rejects localhost/loopback hosts. |
+| `DB_POSTGRES_USER` | Neon PostgreSQL username. |
+| `DB_POSTGRES_PASSWORD` | Neon PostgreSQL password, entered as a secret. Do not commit it or bake it into the image. |
 | `CRON_SECRET` | Random secret of at least 16 characters. Vercel sends it as `Authorization: Bearer ...` for the protected deadline-expiry cron request. |
+
+`DB_POSTGRES_URL_NON_POOLING` is optional; when present, Flyway uses this direct URL for migrations while the application datasource continues using `DB_POSTGRES_URL`. It also requires `sslmode=require`. `DB_POSTGRES_HOST` is informational because the host is already included in the connection URL. The Vercel profile still accepts the legacy `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` variables as fallbacks.
 
 `SPRING_PROFILES_ACTIVE=vercel` is set by the Docker image. Vercel supplies `PORT` (default 80); the Vercel profile binds to `0.0.0.0`. `SESSION_COOKIE_SECURE` defaults to `true`; do not turn it off on the public HTTPS deployment. `DB_POOL_MAX_SIZE` is optional and defaults to `2` per container. Increase it only after checking the database/provider connection limit and expected Vercel concurrency.
 
