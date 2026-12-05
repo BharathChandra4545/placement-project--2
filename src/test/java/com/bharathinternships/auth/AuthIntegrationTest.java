@@ -10,6 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.Base64;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -20,20 +24,27 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
+import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import com.zaxxer.hikari.HikariDataSource;
 import com.bharathinternships.entity.User;
 import com.bharathinternships.repository.UserRepository;
 
-@SpringBootTest
+@SpringBootTest(properties = "CRON_SECRET=test-cron-secret")
 @AutoConfigureMockMvc
 @Transactional
-@ActiveProfiles("render")
+@ActiveProfiles("vercel")
 class AuthIntegrationTest {
 
     @Autowired
@@ -44,6 +55,15 @@ class AuthIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private HikariDataSource dataSource;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @Test
     void publicHomepageAndInternshipPagesAreAvailableButDashboardRequiresLogin() throws Exception {
@@ -85,7 +105,7 @@ class AuthIntegrationTest {
     }
 
     @Test
-    void registrationLoginCurrentUserAndLogoutUseAHashedPasswordAndSession() throws Exception {
+    void registrationLoginCurrentUserAndLogoutUsePersistentHashedSession() throws Exception {
         String email = "Stage2-" + UUID.randomUUID() + "@example.com";
         String normalizedEmail = email.toLowerCase(Locale.ROOT);
         String registration = """
@@ -135,18 +155,82 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.fullName").value("Test Student"))
                 .andReturn();
 
-        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
-        assertThat(session).isNotNull();
-        mockMvc.perform(get("/api/auth/me").session(session))
+        Cookie sessionCookie = loginResult.getResponse().getCookie("JSESSIONID");
+        assertThat(sessionCookie).isNotNull();
+        assertThat(sessionCookie.isHttpOnly()).isTrue();
+        assertThat(sessionCookie.getSecure()).isTrue();
+        String sessionId = new String(
+                Base64.getUrlDecoder().decode(sessionCookie.getValue()),
+                StandardCharsets.UTF_8);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE SESSION_ID = ?",
+                Integer.class,
+                sessionId)).isEqualTo(1);
+
+        JdbcIndexedSessionRepository anotherInstanceRepository = new JdbcIndexedSessionRepository(
+                jdbcTemplate,
+                new TransactionTemplate(transactionManager));
+        anotherInstanceRepository.afterPropertiesSet();
+        try {
+            SessionRepository<? extends Session> sessionRepository = anotherInstanceRepository;
+            Session sharedSession = sessionRepository.findById(sessionId);
+            assertThat(sharedSession).isNotNull();
+            Object securityContext = sharedSession.getAttribute("SPRING_SECURITY_CONTEXT");
+            assertThat(securityContext).isNotNull();
+        } finally {
+            anotherInstanceRepository.destroy();
+        }
+
+        mockMvc.perform(get("/internships.html").cookie(sessionCookie))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-auth-nav")));
+        mockMvc.perform(get("/api/auth/me").cookie(sessionCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(normalizedEmail));
+        mockMvc.perform(get("/").cookie(sessionCookie))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("index.html"));
+        mockMvc.perform(get("/index.html").cookie(sessionCookie))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-auth-nav")));
+        mockMvc.perform(get("/api/auth/me").cookie(sessionCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(normalizedEmail));
 
-        mockMvc.perform(post("/api/auth/logout").with(csrf()).session(session))
+        mockMvc.perform(post("/api/auth/logout").with(csrf()).cookie(sessionCookie))
                 .andExpect(status().isNoContent());
-        assertThat(session.isInvalid()).isTrue();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE SESSION_ID = ?",
+                Integer.class,
+                sessionId)).isZero();
 
-        mockMvc.perform(get("/api/auth/me"))
+        mockMvc.perform(get("/api/auth/me").cookie(sessionCookie))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void vercelProfileUsesSmallPoolAndReturnsConnectionsAfterUse() throws SQLException {
+        assertThat(dataSource.getMaximumPoolSize()).isEqualTo(2);
+        assertThat(dataSource.getMinimumIdle()).isZero();
+
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(connection.isValid(2)).isTrue();
+        }
+
+        assertThat(dataSource.getHikariPoolMXBean().getActiveConnections()).isZero();
+    }
+
+    @Test
+    void deadlineCronRequiresItsBearerSecret() throws Exception {
+        mockMvc.perform(get("/api/internal/expire-deadlines"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/internal/expire-deadlines")
+                        .header("Authorization", "Bearer invalid-secret"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/internal/expire-deadlines")
+                        .header("Authorization", "Bearer test-cron-secret"))
+                .andExpect(status().isNoContent());
     }
 
     @Test

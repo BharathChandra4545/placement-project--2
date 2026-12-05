@@ -56,18 +56,21 @@ Render’s free web services can sleep after inactivity, and its free PostgreSQL
 | Schema management | Added Flyway migration V1 with non-destructive table creation. Existing non-empty local PostgreSQL schema was baselined at version 0, migration history initialized, and Render-profile Hibernate `validate` passed without modifying existing tables. Flyway emitted a warning that its managed version has not yet been tested with PostgreSQL 18; migration succeeded on PostgreSQL 18.7. Fresh Render database deployment is not available in this environment and remains unverified. |
 | Duplicate-email error mapping | `AuthService` now translates only the named email unique constraint to the duplicate-email response; unrelated database integrity errors propagate. |
 | Dashboard consistency | Available, active, closed, and submitted counts refresh in memory after creating, editing, or deleting a submission. |
-| Runtime/deployment validation | JavaScript syntax, PostgreSQL-backed Maven tests, and package build passed. Playwright and Chromium installed, but the Java debugger's application startup attempt failed during its own Maven build (exit 1), despite the independent package build passing (exit 0); per launch guidance, no retry was attempted. Docker daemon is unavailable, so image build and Render deployment were not run. |
+| Public-page login state | Home, internship listing, and detail pages previously hard-coded Login/Register and never checked `/api/auth/me`. They now query the session-aware endpoint with same-origin credentials, show the signed-in user and dashboard link, and support logout without changing the existing layout. |
+| Runtime/deployment validation | JavaScript syntax, PostgreSQL-backed Maven tests, and the earlier package build passed. The debugger-managed startup attempts failed during their Maven builds (exit 1), despite independent Maven tests passing. The focused browser session flow was verified against the already-running local app. Docker daemon is unavailable, so image build and Render deployment were not run. |
 
 ## Post-remediation validation
 
 | Check | Result | Evidence |
 |---|---|---|
 | `node --check src\main\resources\static\js\app.js` | PASS (exit 0) | Frontend JavaScript parses successfully. |
-| `.\mvnw.cmd clean test` | PASS (exit 0) | 13 tests, 0 failures/errors/skips; PostgreSQL 18.7; Render profile startup and Hibernate schema validation passed. |
+| `.\mvnw.cmd clean test` | PASS (exit 0) | 17 tests, 0 failures/errors/skips; PostgreSQL 18.7; Vercel session persistence and Render profile schema validation passed. |
 | Flyway migration | PASS with compatibility warning | Existing schema was baselined at version 0; V1 applied, with existing `users` and `internships` tables preserved; migration history now reports version 1. Flyway reports PG18 is newer than its tested support ceiling (PG17). |
 | Docker daemon | UNAVAILABLE | `docker info` returned client details but exited with code `-1`, with no reachable daemon. Image build could not be verified. |
 | Browser tooling | AVAILABLE | Node.js 22.18.0; Playwright 1.65.2; `npx --yes playwright install chromium` exited 0. |
-| Application startup / browser E2E | UNVERIFIED | Java debugger launch reported Maven build exit 1 without detailed failure output; no retry per launch guidance. Browser journeys were not run. |
+| Session navigation browser flow | PASS | On the already-running local app, browser registration/login, Browse Internships navigation, refresh, home navigation, logout, and unauthenticated `/api/auth/me` were verified. The temporary browser account was removed. |
+| Independent session repository | PASS | Authentication integration test retrieves the persisted `SPRING_SECURITY_CONTEXT` through a separately created JDBC session repository sharing the PostgreSQL store. |
+| Debugger-managed app startup | UNVERIFIED | Two debugger launch attempts reported Maven build exit 1 without detailed output. Browser flow used the already-running app on port 8080, which was confirmed to serve the updated frontend. |
 | Fresh Render database | NOT RUN | Render credentials/service provisioning are outside the current local environment. |
 
 ## Remaining release considerations

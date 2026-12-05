@@ -7,14 +7,14 @@
 
 | Step | Status | Exit Code | Details |
 |---|---|---:|---|
-| PostgreSQL integration tests | PASS | 0 | `.\mvnw.cmd clean test`; 13 tests, 0 failures, 0 errors, 0 skipped. |
-| Package build | PASS | 0 | `.\mvnw.cmd clean package`; 13 tests, 0 failures, 0 errors, 0 skipped; Spring Boot executable JAR produced. |
+| PostgreSQL integration tests | PASS | 0 | `.\mvnw.cmd clean test`; 17 tests, 0 failures, 0 errors, 0 skipped. |
+| Package build | NOT RUN | n/a | Not rerun for this frontend/session-navigation change. |
 | Frontend syntax | PASS | 0 | `node --check src\main\resources\static\js\app.js`. |
-| App startup | FAIL | 1 | `debugJavaApplication` for the main class with Render profile and port 8081 reported “Maven build failed with exit code 1.” A separate Maven clean package immediately before this returned 0; the debugger did not provide its Maven failure detail. Per launch guidance, no second launch was attempted. |
-| Browser E2E | UNVERIFIED | n/a | Playwright 1.65.2 and Chromium installed successfully, but startup failed, so no browser journey was run. |
+| App startup | PARTIAL | 1 | An existing app on `http://localhost:8080` returned the homepage and served the updated frontend. Two debugger-managed launches on port 8081 reported “Maven build failed with exit code 1” without details. |
+| Session browser flow | PASS | n/a | Browser registration/login → Browse Internships → refresh → home → logout; the signed-in name persisted through navigation and reload, and `/api/auth/me` returned 401 after logout. Temporary test account removed. |
 | Docker image build | UNVERIFIED | -1 | `docker info` returned Docker client details only and exited `-1`; the daemon is unavailable. |
 
-**Overall**: FAIL — backend integration tests and packaging pass, but runtime startup through the Java debugger did not complete and browser E2E / Docker image validation remain unverified.
+**Overall**: PASS for the session-navigation fix — PostgreSQL integration tests and the focused browser flow passed. Debugger-managed startup and Docker image validation remain unverified; this is not a deployment-readiness verdict.
 
 ## Environment
 
@@ -27,13 +27,13 @@
 
 ## Integration Coverage
 
-Existing MockMvc integration tests ran against PostgreSQL 18.7. They cover public homepage/listing access, protected dashboard behavior, CSRF, registration/password hashing/duplicate email, login/session/logout, and internship CRUD/ownership/deadline cases. The Render-profile authentication tests also verified Hibernate schema validation and Secure CSRF cookie configuration. Three URL-normalization unit tests cover JDBC URL passthrough, Render URL conversion without retaining embedded credentials, and rejection of non-PostgreSQL URLs. Two focused service tests verify that only the named email unique constraint is converted to a duplicate-email response.
+Existing MockMvc integration tests ran against PostgreSQL 18.7. They cover public homepage/listing access, protected dashboard behavior, CSRF, registration/password hashing/duplicate email, login/session/logout, and internship CRUD/ownership/deadline cases. The session test verifies that a fresh JDBC session repository can read the stored security context, and that authenticated requests remain valid after homepage/listing navigation. Render-profile authentication tests also verified Hibernate schema validation and Secure CSRF cookie configuration. Three URL-normalization unit tests cover JDBC URL passthrough, Render URL conversion without retaining embedded credentials, and rejection of non-PostgreSQL URLs. Two focused service tests verify that only the named email unique constraint is converted to a duplicate-email response.
 
 Flyway initialized version 1 against the existing non-empty database using baseline version 0. Existing `users` and `internships` relations were preserved. Flyway warned that PostgreSQL 18 is newer than its current tested ceiling (17); migration and subsequent Render-profile schema validation completed successfully against PostgreSQL 18.7.
 
 ## Unverified Journeys and Gaps
 
-- The app was not served over HTTP in this validation, so browser rendering and live registration/login/listing/detail/post/edit/delete/logout journeys were not exercised.
-- No test data was inserted outside the existing transactional test suite; database persistence across a full application restart was not verified.
+- The browser verified registration/login, navigation to Browse Internships, refresh, return to home, logout, and the post-logout `/api/auth/me` response. Other internship CRUD browser journeys were not exercised.
+- The temporary browser account was removed. Persistence across a full application restart and behavior across independently deployed containers were not live-tested; JDBC session persistence was verified through a separate repository instance.
 - No Docker image or Render Blueprint deployment was built or provisioned.
 - Render free PostgreSQL expires after 30 days and free web services sleep after inactivity; use durable paid hosting for production data.

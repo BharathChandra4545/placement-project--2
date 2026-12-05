@@ -39,9 +39,52 @@ async function apiRequest(url, options = {}) {
         if (response.status === 401 && document.body.dataset.page === "dashboard") {
             window.location.assign("/login.html");
         }
-        throw new Error(result?.message || "We couldn't complete your request. Please try again.");
+        const error = new Error(result?.message || "We couldn't complete your request. Please try again.");
+        error.status = response.status;
+        throw error;
     }
     return result;
+}
+
+function showNavigationStatus(navActions, message) {
+    let status = navActions.querySelector("[data-nav-status]");
+    if (!status) {
+        status = document.createElement("span");
+        status.className = "nav-user";
+        status.dataset.navStatus = "";
+        status.setAttribute("role", "status");
+        navActions.prepend(status);
+    }
+    status.textContent = message;
+}
+
+async function setupPublicAuthNavigation() {
+    const navActions = document.querySelector(".nav-actions");
+    if (!navActions) return;
+
+    let user;
+    try {
+        user = await apiRequest("/api/auth/me");
+    } catch (error) {
+        if (error.status === 401) return;
+        showNavigationStatus(navActions, "Unable to verify sign-in status.");
+        return;
+    }
+
+    navActions.innerHTML = `<span class="nav-user">${escapeHtml(user.fullName)}</span>
+        <a class="button button-quiet" href="/dashboard.html">Dashboard</a>
+        <button class="button button-primary" type="button" data-nav-logout>Logout</button>`;
+    navActions.querySelector("[data-nav-logout]").addEventListener("click", async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+            await apiRequest("/api/auth/logout", { method: "POST" });
+            window.location.assign("/");
+        } catch (error) {
+            button.disabled = false;
+            showNavigationStatus(navActions, error.message);
+        }
+    });
 }
 
 function showNotice(element, message, isError = false) {
@@ -388,6 +431,7 @@ async function setupDashboard() {
 
 setupNavigation();
 const page = document.body.dataset.page;
+if (page !== "dashboard") setupPublicAuthNavigation();
 if (page === "home") setupHome();
 if (page === "internships") setupListings();
 if (page === "detail") setupDetail();

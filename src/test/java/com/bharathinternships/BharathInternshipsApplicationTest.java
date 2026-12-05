@@ -32,4 +32,24 @@ class BharathInternshipsApplicationTest {
                 .hasMessage("DB_URL must be a PostgreSQL JDBC or PostgreSQL connection URL.")
                 .hasMessageNotContaining("secret-value");
     }
+
+    @Test
+    void rejectsLoopbackDatabaseUrlsForVercel() {
+        assertThatThrownBy(() -> BharathInternshipsApplication.validateVercelDatabaseUrl(
+                "jdbc:postgresql://localhost:5432/internships"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("DB_URL must point to a remote PostgreSQL database for Vercel.");
+        assertThatThrownBy(() -> BharathInternshipsApplication.validateVercelDatabaseUrl(
+                "postgresql://user:secret-value@127.0.0.1:5432/internships"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageNotContaining("secret-value");
+    }
+
+    @Test
+    void acceptsRemotePostgresqlDatabaseUrlsForVercel() {
+        org.assertj.core.api.Assertions.assertThatCode(() ->
+                        BharathInternshipsApplication.validateVercelDatabaseUrl(
+                                "postgresql://user:password@db.example.com:5432/internships"))
+                .doesNotThrowAnyException();
+    }
 }

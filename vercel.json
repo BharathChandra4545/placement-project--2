@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/internal/expire-deadlines",
+      "schedule": "30 18 * * *"
+    }
+  ]
+}

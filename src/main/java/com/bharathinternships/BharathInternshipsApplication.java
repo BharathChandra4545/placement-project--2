@@ -1,6 +1,8 @@
 package com.bharathinternships;
 
 import java.net.URI;
+import java.util.Arrays;
+import java.util.Locale;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -12,8 +14,55 @@ public class BharathInternshipsApplication {
         String databaseUrl = requiredEnvironmentVariable("DB_URL");
         requiredEnvironmentVariable("DB_USERNAME");
         requiredEnvironmentVariable("DB_PASSWORD");
+        if (isVercelProfileActive(args)) {
+            validateVercelDatabaseUrl(databaseUrl);
+        }
         System.setProperty("spring.datasource.url", toJdbcUrl(databaseUrl));
         SpringApplication.run(BharathInternshipsApplication.class, args);
+    }
+
+    private static boolean isVercelProfileActive(String[] args) {
+        String environmentProfiles = System.getenv("SPRING_PROFILES_ACTIVE");
+        String systemProfiles = System.getProperty("spring.profiles.active", "");
+        return hasVercelProfile(environmentProfiles)
+                || hasVercelProfile(systemProfiles)
+                || Arrays.stream(args)
+                        .filter(argument -> argument.startsWith("--spring.profiles.active="))
+                        .map(argument -> argument.substring(argument.indexOf('=') + 1))
+                        .anyMatch(BharathInternshipsApplication::hasVercelProfile);
+    }
+
+    private static boolean hasVercelProfile(String profiles) {
+        return profiles != null && Arrays.stream(profiles.split(","))
+                .map(String::trim)
+                .anyMatch("vercel"::equalsIgnoreCase);
+    }
+
+    static void validateVercelDatabaseUrl(String databaseUrl) {
+        try {
+            String uriValue = databaseUrl.startsWith("jdbc:")
+                    ? databaseUrl.substring("jdbc:".length())
+                    : databaseUrl;
+            String host = URI.create(uriValue).getHost();
+            String normalizedHost = host == null ? "" : host.toLowerCase(Locale.ROOT);
+            if (isLocalDatabaseHost(normalizedHost)) {
+                throw new IllegalArgumentException();
+            }
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException("DB_URL must point to a remote PostgreSQL database for Vercel.");
+        }
+    }
+
+    private static boolean isLocalDatabaseHost(String host) {
+        String unwrappedHost = host.startsWith("[") && host.endsWith("]")
+                ? host.substring(1, host.length() - 1)
+                : host;
+        return unwrappedHost.equals("localhost")
+                || unwrappedHost.endsWith(".localhost")
+                || unwrappedHost.equals("127.0.0.1")
+                || unwrappedHost.equals("::1")
+                || unwrappedHost.equals("0.0.0.0")
+                || unwrappedHost.equals("::");
     }
 
     private static String requiredEnvironmentVariable(String name) {

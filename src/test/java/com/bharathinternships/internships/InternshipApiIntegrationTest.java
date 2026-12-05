@@ -14,12 +14,13 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,12 +51,12 @@ class InternshipApiIntegrationTest {
 
     @Test
     void internshipsAreSharedAndOnlyTheirSubmitterCanUpdateOrDelete() throws Exception {
-        MockHttpSession ownerSession = registerAndLogin("Owner Student");
-        MockHttpSession otherSession = registerAndLogin("Other Student");
+        Cookie ownerSession = registerAndLogin("Owner Student");
+        Cookie otherSession = registerAndLogin("Other Student");
         String uniqueUrl = "https://careers.example.com/internships/" + UUID.randomUUID();
 
         MvcResult createResult = mockMvc.perform(post("/api/internships")
-                        .session(ownerSession)
+                        .cookie(ownerSession)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(internshipJson("Example Corp", "Java Intern", uniqueUrl, today().plusDays(30),
@@ -67,35 +68,35 @@ class InternshipApiIntegrationTest {
 
         long id = objectMapper.readTree(createResult.getResponse().getContentAsByteArray()).get("id").asLong();
 
-        MvcResult sharedList = mockMvc.perform(get("/api/internships").session(otherSession))
+        MvcResult sharedList = mockMvc.perform(get("/api/internships").cookie(otherSession))
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode sharedInternships = objectMapper.readTree(sharedList.getResponse().getContentAsByteArray());
         assertThat(sharedInternships.findValuesAsText("applicationUrl")).contains(uniqueUrl);
 
-        mockMvc.perform(get("/api/internships/{id}", id).session(otherSession))
+        mockMvc.perform(get("/api/internships/{id}", id).cookie(otherSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.companyName").value("Example Corp"));
 
-        mockMvc.perform(get("/api/internships/my-submissions").session(ownerSession))
+        mockMvc.perform(get("/api/internships/my-submissions").cookie(ownerSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(id));
-        mockMvc.perform(get("/api/internships/my-submissions").session(otherSession))
+        mockMvc.perform(get("/api/internships/my-submissions").cookie(otherSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
         InternshipRequest changedByOther = request("Example Corp", "Changed by another user", uniqueUrl,
                 today().plusDays(30), null);
         mockMvc.perform(put("/api/internships/{id}", id)
-                        .session(otherSession)
+                        .cookie(otherSession)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(changedByOther)))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(delete("/api/internships/{id}", id).session(otherSession).with(csrf()))
+        mockMvc.perform(delete("/api/internships/{id}", id).cookie(otherSession).with(csrf()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/internships/{id}", id).session(otherSession))
+        mockMvc.perform(get("/api/internships/{id}", id).cookie(otherSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.internshipTitle").value("Java Intern"));
 
@@ -106,7 +107,7 @@ class InternshipApiIntegrationTest {
                 today().plusDays(30),
                 InternshipStatus.CLOSED);
         mockMvc.perform(put("/api/internships/{id}", id)
-                        .session(ownerSession)
+                        .cookie(ownerSession)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(ownerUpdate)))
@@ -114,21 +115,21 @@ class InternshipApiIntegrationTest {
                 .andExpect(jsonPath("$.internshipTitle").value("Senior Java Intern"))
                 .andExpect(jsonPath("$.status").value("CLOSED"));
 
-        mockMvc.perform(delete("/api/internships/{id}", id).session(ownerSession).with(csrf()))
+        mockMvc.perform(delete("/api/internships/{id}", id).cookie(ownerSession).with(csrf()))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/internships/{id}", id).session(ownerSession))
+        mockMvc.perform(get("/api/internships/{id}", id).cookie(ownerSession))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void applicationUrlsAreValidatedAndDuplicateLinksAreRejected() throws Exception {
-        MockHttpSession firstSession = registerAndLogin("First Student");
-        MockHttpSession secondSession = registerAndLogin("Second Student");
+        Cookie firstSession = registerAndLogin("First Student");
+        Cookie secondSession = registerAndLogin("Second Student");
         String urlWithoutFragment = "https://careers.example.com/roles/" + UUID.randomUUID();
         String urlWithFragment = urlWithoutFragment + "#apply";
 
         mockMvc.perform(post("/api/internships")
-                        .session(firstSession)
+                        .cookie(firstSession)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(internshipJson("Example Corp", "Analyst Intern", urlWithFragment,
@@ -137,7 +138,7 @@ class InternshipApiIntegrationTest {
                 .andExpect(jsonPath("$.applicationUrl").value(urlWithoutFragment));
 
         mockMvc.perform(post("/api/internships")
-                        .session(secondSession)
+                        .cookie(secondSession)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(internshipJson("Example Corp", "Another Role", urlWithoutFragment,
@@ -146,7 +147,7 @@ class InternshipApiIntegrationTest {
                 .andExpect(jsonPath("$.message").value("An internship with this application URL already exists."));
 
         mockMvc.perform(post("/api/internships")
-                        .session(firstSession)
+                        .cookie(firstSession)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(internshipJson("Example Corp", "Invalid Link", "javascript:alert(1)",
@@ -157,7 +158,7 @@ class InternshipApiIntegrationTest {
 
     @Test
     void expiredInternshipsAreMarkedExpiredAndAnonymousUsersCannotAccessTheApi() throws Exception {
-        MockHttpSession session = registerAndLogin("Deadline Student");
+        Cookie session = registerAndLogin("Deadline Student");
         assertThat(deadlineClock.getZone()).isEqualTo(ZoneId.of("Asia/Kolkata"));
         LocalDate today = today();
         String expiredUrl = "https://careers.example.com/expired/" + UUID.randomUUID();
@@ -165,7 +166,7 @@ class InternshipApiIntegrationTest {
         String futureUrl = "https://careers.example.com/future/" + UUID.randomUUID();
 
         MvcResult result = mockMvc.perform(post("/api/internships")
-                        .session(session)
+                        .cookie(session)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(internshipJson("Example Corp", "Expired Intern", expiredUrl,
@@ -177,7 +178,7 @@ class InternshipApiIntegrationTest {
 
         long id = objectMapper.readTree(result.getResponse().getContentAsByteArray()).get("id").asLong();
         MvcResult todayResult = mockMvc.perform(post("/api/internships")
-                        .session(session)
+                        .cookie(session)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(internshipJson("Example Corp", "Deadline Today", todayUrl, today, null)))
@@ -187,7 +188,7 @@ class InternshipApiIntegrationTest {
                 .andReturn();
         long todayId = objectMapper.readTree(todayResult.getResponse().getContentAsByteArray()).get("id").asLong();
         MvcResult futureResult = mockMvc.perform(post("/api/internships")
-                        .session(session)
+                        .cookie(session)
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(internshipJson("Example Corp", "Future Deadline", futureUrl,
@@ -198,7 +199,7 @@ class InternshipApiIntegrationTest {
                 .andReturn();
         long futureId = objectMapper.readTree(futureResult.getResponse().getContentAsByteArray()).get("id").asLong();
 
-        mockMvc.perform(get("/api/internships/{id}", id).session(session))
+        mockMvc.perform(get("/api/internships/{id}", id).cookie(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("EXPIRED"))
                 .andExpect(jsonPath("$.daysRemaining").value(-1));
@@ -227,7 +228,7 @@ class InternshipApiIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    private MockHttpSession registerAndLogin(String fullName) throws Exception {
+    private Cookie registerAndLogin(String fullName) throws Exception {
         String email = "internship-test-" + UUID.randomUUID() + "@example.com";
         RegisterRequest registerRequest = new RegisterRequest(fullName, email, TEST_PASSWORD, TEST_PASSWORD);
         mockMvc.perform(post("/api/auth/register")
@@ -243,7 +244,9 @@ class InternshipApiIntegrationTest {
                         .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isOk())
                 .andReturn();
-        return (MockHttpSession) loginResult.getRequest().getSession(false);
+        Cookie sessionCookie = loginResult.getResponse().getCookie("JSESSIONID");
+        assertThat(sessionCookie).isNotNull();
+        return sessionCookie;
     }
 
     private String internshipJson(

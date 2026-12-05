@@ -93,3 +93,46 @@ The repository includes a Render Blueprint (`render.yaml`) and a multi-stage Jav
 The Render service activates the `render` Spring profile: cookies are Secure by default and Hibernate validates rather than automatically updates the schema. Flyway initializes a new PostgreSQL database from `src/main/resources/db/migration`; for an existing non-empty database it baselines at version 0 and the initial migration uses `CREATE TABLE IF NOT EXISTS`, without dropping tables or deleting records. Review and test future schema changes as additional versioned migrations.
 
 The Blueprint currently uses Render's free plans for demonstration. Free web services can sleep when idle, and free PostgreSQL databases expire after 30 days; use a paid database or a durable external PostgreSQL service for production data, and configure backups before relying on hosted records.
+
+## Deploy to Vercel
+
+Vercel's Container Runtime is currently in beta. The repository's `Dockerfile.vercel` selects that runtime; it runs the existing Spring Boot HTTP server as an autoscaled container function. Instances may scale down after inactivity, so Vercel uses PostgreSQL-backed Spring Session rather than instance-local sessions. Vercel containers do not provide durable local file storage; this application stores user and internship data in PostgreSQL and does not upload files.
+
+### Required Vercel environment variables
+
+Configure these for the **Production** environment before deploying:
+
+| Variable | Required value |
+|---|---|
+| `DB_URL` | Remote PostgreSQL JDBC URL (`jdbc:postgresql://...`) or provider connection URL (`postgresql://...`). Use the provider's pooled/serverless connection endpoint where available. The Vercel profile rejects localhost/loopback hosts. |
+| `DB_USERNAME` | PostgreSQL username for the selected database. |
+| `DB_PASSWORD` | PostgreSQL password, entered as a secret. Do not commit it or bake it into the image. |
+| `CRON_SECRET` | Random secret of at least 16 characters. Vercel sends it as `Authorization: Bearer ...` for the protected deadline-expiry cron request. |
+
+`SPRING_PROFILES_ACTIVE=vercel` is set by the Docker image. Vercel supplies `PORT` (default 80); the Vercel profile binds to `0.0.0.0`. `SESSION_COOKIE_SECURE` defaults to `true`; do not turn it off on the public HTTPS deployment. `DB_POOL_MAX_SIZE` is optional and defaults to `2` per container. Increase it only after checking the database/provider connection limit and expected Vercel concurrency.
+
+### Deploy
+
+1. Create a Vercel project connected to this repository. Ensure the project uses the **Container** framework preset; `Dockerfile.vercel` selects it when Vercel detects the file.
+2. Add the environment variables above in **Project Settings → Environment Variables**. Use a managed PostgreSQL database reachable from Vercel; never use localhost. Apply migration `V2__create_spring_session_tables.sql` through Flyway on startup. It creates only the Spring Session tables and does not drop existing tables or records.
+3. Deploy from the project root:
+
+   ```powershell
+   npx vercel@latest login
+   npx vercel@latest link
+   npx vercel@latest deploy --prod
+   ```
+
+   Or push the connected branch to trigger a deployment:
+
+   ```powershell
+   git add Dockerfile.vercel vercel.json pom.xml README.md src
+   git commit -m "Add Vercel container deployment"
+   git push origin main
+   ```
+
+4. Verify the deployment URL returns the homepage (`/`) and call the public internship listing endpoint (`/api/internships`). Confirm login remains authenticated after a subsequent request and that the Vercel Cron request receives a successful response.
+
+`vercel.json` runs the deadline-expiry endpoint daily at 18:30 UTC (00:00 Asia/Kolkata). The endpoint fails closed unless the `CRON_SECRET` bearer token is supplied. Vercel's HTTP Container Runtime uses the configured listening port for readiness; custom liveness probes are documented for Vercel Daemons, not HTTP container functions. Use `/` for deployment smoke checks.
+
+The small per-container Hikari pool, short idle timeout, graceful shutdown, and JDBC session storage limit connection churn and ensure connections are returned/closed when Vercel sends `SIGTERM`. Prefer a PostgreSQL provider's pooled endpoint because every scaled container has its own pool. Verify the database's connection limits before increasing `DB_POOL_MAX_SIZE`.

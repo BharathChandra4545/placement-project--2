@@ -33,6 +33,8 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.bharathinternships.repository.UserRepository;
@@ -82,6 +84,18 @@ public class SecurityConfig {
     }
 
     @Bean
+    CookieSerializer sessionCookieSerializer(
+            @Value("${server.servlet.session.cookie.secure:false}") boolean secureCookies) {
+        DefaultCookieSerializer serializer = new DefaultCookieSerializer();
+        serializer.setCookieName("JSESSIONID");
+        serializer.setCookiePath("/");
+        serializer.setUseHttpOnlyCookie(true);
+        serializer.setUseSecureCookie(secureCookies);
+        serializer.setSameSite("Lax");
+        return serializer;
+    }
+
+    @Bean
     CsrfTokenRepository csrfTokenRepository(@Value("${app.security.secure-cookies:false}") boolean secureCookies) {
         CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         repository.setCookiePath("/");
@@ -119,6 +133,8 @@ public class SecurityConfig {
                                 "/error")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/internal/expire-deadlines")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/internships/my-submissions")
                         .authenticated()

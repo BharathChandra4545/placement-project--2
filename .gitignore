@@ -3,5 +3,9 @@ target/
 .project
 .settings/
 .idea/
+
 .env
+.env.*
+!.env.example
+
 *.log
