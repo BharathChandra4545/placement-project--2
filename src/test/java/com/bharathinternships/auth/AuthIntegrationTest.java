@@ -50,7 +50,7 @@ import com.bharathinternships.repository.UserRepository;
 class AuthIntegrationTest {
 
     @DynamicPropertySource
-    static void provideNeonDatasourceVariables(DynamicPropertyRegistry registry) {
+    static void provideLocalDatabaseForVercelProfile(DynamicPropertyRegistry registry) {
         registry.add("DB_POSTGRES_URL", () -> System.getenv("DB_URL"));
         registry.add("DB_POSTGRES_USER", () -> System.getenv("DB_USERNAME"));
         registry.add("DB_POSTGRES_PASSWORD", () -> System.getenv("DB_PASSWORD"));

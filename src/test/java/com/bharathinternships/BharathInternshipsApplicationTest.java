@@ -71,6 +71,30 @@ class BharathInternshipsApplicationTest {
     }
 
     @Test
+    void acceptsNeonPoolerAndDirectUrlsForTheSameDatabase() {
+        String pooledUrl =
+                "postgres://user:secret@ep-project-pooler.us-east-2.aws.neon.tech:5432/neondb?sslmode=require";
+        String directUrl =
+                "postgres://user:secret@ep-project.us-east-2.aws.neon.tech:5432/neondb?sslmode=require";
+
+        org.assertj.core.api.Assertions.assertThatCode(() ->
+                        BharathInternshipsApplication.validateSameVercelDatabase(pooledUrl, directUrl))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void rejectsPooledAndDirectUrlsThatPointToDifferentDatabases() {
+        String pooledUrl = "postgres://user:secret@ep-project-pooler.us-east-2.aws.neon.tech/neondb";
+        String directUrl = "postgres://user:secret@ep-other.us-east-2.aws.neon.tech/otherdb";
+
+        assertThatThrownBy(() ->
+                        BharathInternshipsApplication.validateSameVercelDatabase(pooledUrl, directUrl))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("DB_POSTGRES_URL and DB_POSTGRES_URL_NON_POOLING must target the same Neon database.")
+                .hasMessageNotContaining("secret");
+    }
+
+    @Test
     void acceptsRemotePostgresqlDatabaseUrlsForVercel() {
         org.assertj.core.api.Assertions.assertThatCode(() ->
                         BharathInternshipsApplication.validateVercelDatabaseUrl(

@@ -8,9 +8,13 @@ import java.util.Locale;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @SpringBootApplication
 public class BharathInternshipsApplication {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(BharathInternshipsApplication.class);
 
     public static void main(String[] args) {
         boolean vercelProfileActive = isVercelProfileActive(args);
@@ -26,11 +30,23 @@ public class BharathInternshipsApplication {
         if (vercelProfileActive) {
             validateVercelDatabaseUrl(databaseUrl);
             String nonPoolingUrl = optionalEnvironmentVariable("DB_POSTGRES_URL_NON_POOLING");
+            DatabaseTarget applicationTarget = databaseTarget(databaseUrl);
+            DatabaseTarget flywayTarget = applicationTarget;
             if (nonPoolingUrl != null) {
                 validateVercelDatabaseUrl(nonPoolingUrl);
+                flywayTarget = databaseTarget(nonPoolingUrl);
+                LOGGER.info(
+                        "Vercel database targets: application={}, migrations={}",
+                        applicationTarget.safeIdentifier(),
+                        flywayTarget.safeIdentifier());
+                validateSameVercelDatabase(applicationTarget, flywayTarget);
                 System.setProperty("spring.flyway.url", toVercelJdbcUrl(nonPoolingUrl));
                 System.setProperty("spring.flyway.user", databaseUsername);
                 System.setProperty("spring.flyway.password", databasePassword);
+            } else {
+                LOGGER.info(
+                        "Vercel database target: application and migrations={}",
+                        applicationTarget.safeIdentifier());
             }
         }
         System.setProperty(
@@ -68,6 +84,51 @@ public class BharathInternshipsApplication {
             }
         } catch (IllegalArgumentException exception) {
             throw new IllegalStateException("DB_URL must point to a remote PostgreSQL database for Vercel.");
+        }
+    }
+
+    static void validateSameVercelDatabase(String applicationUrl, String flywayUrl) {
+        validateSameVercelDatabase(databaseTarget(applicationUrl), databaseTarget(flywayUrl));
+    }
+
+    private static void validateSameVercelDatabase(DatabaseTarget applicationTarget, DatabaseTarget flywayTarget) {
+        if (!applicationTarget.sameDatabaseAs(flywayTarget)) {
+            throw new IllegalStateException(
+                    "DB_POSTGRES_URL and DB_POSTGRES_URL_NON_POOLING must target the same Neon database.");
+        }
+    }
+
+    private static DatabaseTarget databaseTarget(String databaseUrl) {
+        try {
+            String uriValue = databaseUrl.startsWith("jdbc:")
+                    ? databaseUrl.substring("jdbc:".length())
+                    : databaseUrl;
+            URI uri = URI.create(uriValue);
+            String path = uri.getPath();
+            if (uri.getHost() == null || path == null || path.length() < 2) {
+                throw new IllegalArgumentException();
+            }
+            int port = uri.getPort() < 0 ? 5432 : uri.getPort();
+            return new DatabaseTarget(uri.getHost(), path.substring(1), port);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException("A PostgreSQL host and database name are required.");
+        }
+    }
+
+    private record DatabaseTarget(String host, String database, int port) {
+
+        private boolean sameDatabaseAs(DatabaseTarget other) {
+            return normalizeNeonHost(host).equals(normalizeNeonHost(other.host))
+                    && database.equals(other.database)
+                    && port == other.port;
+        }
+
+        private String safeIdentifier() {
+            return host + ":" + port + "/" + database;
+        }
+
+        private static String normalizeNeonHost(String host) {
+            return host.toLowerCase(Locale.ROOT).replaceFirst("-pooler(?=\\.)", "");
         }
     }
 
