@@ -287,9 +287,9 @@ async function setupDetail() {
                 ${deadlinePassed
                     ? '<button class="button button-primary" type="button" disabled>Apply Now</button><p class="deadline-closed" role="alert">Applications closed. The deadline for this internship has expired.</p>'
                     : canApply
-                        ? `<a class="button button-primary" href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">Apply Now <span>↗</span></a>`
+                        ? `<a class="button button-primary" href="${escapeHtml(url.href)}" target="_blank" rel="ugc nofollow noopener noreferrer">Apply Now <span>↗</span></a>`
                         : '<button class="button button-primary" type="button" disabled>Apply Now</button><p class="muted">Applications are not currently open for this internship.</p>'}
-                <p class="muted" style="font-size:.72rem">You’ll continue to the employer’s application page.</p>
+                <p class="muted" style="font-size:.72rem">External destination: <strong>${escapeHtml(url.host)}</strong>. This community-submitted link has not been verified by BharathInternships. Check the domain before sharing personal information.</p>
             </aside>
         </div>`;
     } catch (error) {
